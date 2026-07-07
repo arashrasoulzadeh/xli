@@ -1,0 +1,18 @@
+#!/bin/sh
+# Enable with: make install-hooks
+#
+# Nudges toward updating README.md when Go files change, and hard-fails
+# the commit if a command exists that README.md doesn't mention at all
+# (tests/docs_test.go's TestDocs_ReadmeCoversEveryCommand).
+set -e
+
+staged_go_files=$(git diff --cached --name-only -- '*.go')
+staged_readme=$(git diff --cached --name-only -- README.md)
+
+if [ -n "$staged_go_files" ] && [ -z "$staged_readme" ]; then
+	echo "note: Go files changed but README.md wasn't updated in this commit."
+	echo "      If you added/renamed/removed a command or flag, please update it."
+fi
+
+echo "pre-commit: checking README.md covers every command..."
+go test ./tests/... -run TestDocs -count=1
