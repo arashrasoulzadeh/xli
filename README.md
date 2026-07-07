@@ -27,6 +27,7 @@ Disk       [███████████████████░]  97.3%
   - [Global flags](#global-flags)
   - [`net` — network](#net--network)
   - [`pipe` — shell pipelines](#pipe--shell-pipelines)
+  - [`security` — security](#security--security)
   - [`os` — operating system info](#os--operating-system-info)
   - [`hardware` — hardware info](#hardware--hardware-info)
 - [Output formats](#output-formats)
@@ -193,6 +194,41 @@ per line — a stream of concatenated JSON objects isn't valid JSON under a
 normal single parse. `plain`/`--color` output keeps streaming line-by-line,
 since that's what lets it work against an open-ended source like `tail -f`.
 
+### `security` — security
+
+#### `xli totp [secret]`
+
+Generates the current RFC 6238 time-based one-time password for a
+base32-encoded secret (the format authenticator apps use) — implemented with
+only the standard library (`crypto/hmac` + `crypto/sha1`/`sha256`/`sha512`),
+since HMAC-truncation doesn't justify an external dependency. Verified
+against the official RFC 6238 Appendix B test vectors (all three hash
+algorithms) in [`tests/security_test.go`](tests/security_test.go).
+
+Like `echo`, it takes its input as an argument or one-per-line from stdin, so
+`cat secrets.txt | xli totp` batch-generates a code per account.
+
+```console
+$ xli totp GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ
+577463 (expires in 14s)
+
+$ xli totp "gezd gnbv gy3t qojq gezd gnbv gy3t qojq"   # spaces/lowercase tolerated
+577463 (expires in 14s)
+
+$ xli totp GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ --format json
+{"code":"577463","expires_in_seconds":14}
+
+$ cat secrets.txt | xli totp --format json    # one valid JSON array, one code per line
+[{"code":"577463","expires_in_seconds":14},{"code":"...","expires_in_seconds":14}]
+```
+
+| Flag | Default | Description |
+|---|---|---|
+| `--hash` | `sha1` | HMAC hash algorithm: `sha1`, `sha256`, or `sha512`. |
+| `--digits` | `6` | Number of digits in the generated code (1–10). |
+| `--period` | `30s` | Time step between codes. |
+| `--at` | *(now)* | Generate the code for a specific unix timestamp instead of now — useful for testing/debugging against known vectors. |
+
 ### `os` — operating system info
 
 ```console
@@ -353,11 +389,13 @@ $ XLI_WATCH_INTERVAL=10s xli watch example.com
 cmd/                 # Cobra command definitions — thin: parse flags, call internal/, print the result
   net/                 watch, ping
   pipe/                 echo
+  security/             totp
   osinfo/               os name/version/full  (package named osinfo to avoid shadowing stdlib os)
   hardware/             hardware cpu/ram/hard/devices/full
   root.go               root command, global flags, --every orchestration
 internal/            # Business logic — reusable, no cobra-specific concerns except internal/cli
   checker/              Checker interface + HTTPChecker/ICMPChecker/FallbackChecker, NormalizeDest, Ping
+  totp/                 RFC 6238 time-based one-time passwords (stdlib crypto/hmac only)
   watch/                generic, subject-agnostic polling engine (timing loop only)
   rerun/                generic --every engine: re-run + clear screen until canceled
   report/               up/down state-change tracking, decoupled from rendering

@@ -11,6 +11,7 @@ import (
 	"github.com/arashrasoulzadeh/xli/cmd/net"
 	"github.com/arashrasoulzadeh/xli/cmd/osinfo"
 	"github.com/arashrasoulzadeh/xli/cmd/pipe"
+	"github.com/arashrasoulzadeh/xli/cmd/security"
 	"github.com/arashrasoulzadeh/xli/internal/cli"
 	"github.com/arashrasoulzadeh/xli/internal/output"
 	"github.com/arashrasoulzadeh/xli/internal/rerun"
@@ -38,6 +39,7 @@ A collection of useful command-line tools, organized into command groups. Run wi
 
 	cli.RegisterGroup(root, net.Group, net.Commands()...)
 	cli.RegisterGroup(root, pipe.Group, pipe.Commands()...)
+	cli.RegisterGroup(root, security.Group, security.Commands()...)
 	cli.RegisterGroup(root, osinfo.Group, osinfo.NewCommand())
 	cli.RegisterGroup(root, hardware.Group, hardware.NewCommand())
 
